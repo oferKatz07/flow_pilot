@@ -13,9 +13,34 @@ set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -fno-omit-frame-pointer")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O0 -fno-omit-frame-pointer")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -g")
 
-find_package(Boost REQUIRED COMPONENTS system)
-if(NOT Boost_FOUND)
-    message(FATAL_ERROR "Boost libraries not found. Install Boost and retry.")
+find_package(Boost QUIET CONFIG COMPONENTS system)
+if(NOT TARGET Boost::system)
+    find_path(BOOST_HEADER_ROOT boost/version.hpp
+        PATHS /usr/local/include /usr/include
+        NO_DEFAULT_PATH
+    )
+
+    if(NOT BOOST_HEADER_ROOT AND EXISTS "/usr/include/boost_back/version.hpp")
+        set(BOOST_HEADER_ROOT "${CMAKE_BINARY_DIR}/boost_compat_include")
+        file(MAKE_DIRECTORY "${BOOST_HEADER_ROOT}")
+        file(CREATE_LINK
+            "/usr/include/boost_back"
+            "${BOOST_HEADER_ROOT}/boost"
+            RESULT BOOST_COMPAT_LINK_RESULT
+            SYMBOLIC
+        )
+        if(NOT BOOST_COMPAT_LINK_RESULT STREQUAL "0" AND NOT EXISTS "${BOOST_HEADER_ROOT}/boost/version.hpp")
+            message(FATAL_ERROR "Failed to create Boost compatibility include link: ${BOOST_COMPAT_LINK_RESULT}")
+        endif()
+        message(STATUS "Using Boost headers from /usr/include/boost_back via ${BOOST_HEADER_ROOT}")
+    endif()
+
+    if(NOT BOOST_HEADER_ROOT)
+        message(FATAL_ERROR "Boost headers not found. Install Boost headers and retry.")
+    endif()
+
+    add_library(Boost::system INTERFACE IMPORTED)
+    target_include_directories(Boost::system INTERFACE "${BOOST_HEADER_ROOT}")
 endif()
 
 find_package(nlohmann_json 3.2.0 REQUIRED)
@@ -75,12 +100,12 @@ add_library(flow_pilot_lib STATIC ${FLOW_PILOT_SOURCES})
 target_include_directories(flow_pilot_lib PUBLIC include)
 target_compile_features(flow_pilot_lib PRIVATE cxx_std_20)
 target_link_libraries(flow_pilot_lib PRIVATE
-    Boost::system
     nlohmann_json::nlohmann_json
     spdlog::spdlog
     fmt::fmt
     ${NLOHMANN_JSON_SCHEMA_VALIDATOR_LIB}
 )
+target_link_libraries(flow_pilot_lib PUBLIC Boost::system)
 
 # Provide schema path to sources that use WORKFLOW_SCHEMA_PATH
 target_compile_definitions(flow_pilot_lib PRIVATE WORKFLOW_SCHEMA_PATH="${CMAKE_SOURCE_DIR}/schema/workflow_request.schema.json")

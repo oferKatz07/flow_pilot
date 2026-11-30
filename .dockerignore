@@ -1,0 +1,34 @@
+
+# Git metadata
+.git
+.gitignore
+
+# Local development environment
+.aws
+.codex
+.claude
+.fbw
+.venv
+.vscode
+
+# AI agents and development tools
+agents
+skills
+AGENTS.md
+fbw.yaml
+pyproject.toml
+
+# Documentation
+docs
+README.md
+
+# Build artifacts
+build
+
+# Runtime data
+db
+logs
+
+# Environment and credentials
+.env
+.env.*

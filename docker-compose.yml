@@ -1,0 +1,25 @@
+
+services:
+  flow-pilot:
+    image: flow-pilot:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${FLOW_PILOT_PORT:-8080}:8080"
+    command:
+      - "--redis-host"
+      - "${REDIS_HOST:-flowpilot-redis}"
+      - "--redis-port"
+      - "${REDIS_PORT:-6379}"
+    volumes:
+      - "${FLOW_PILOT_DB_DIR:-./db}:/app/db"
+      - "${FLOW_PILOT_LOG_DIR:-./logs}:/app/logs"
+    networks:
+      - flow-pilot-net
+    restart: unless-stopped
+
+networks:
+  flow-pilot-net:
+    external: true
+    name: "${FLOW_PILOT_DOCKER_NETWORK:-flow-pilot-net}"

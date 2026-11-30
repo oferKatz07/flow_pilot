@@ -16,6 +16,7 @@
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <memory>
+#include <string_view>
 
 namespace flow_pilot {
 
@@ -53,7 +54,11 @@ public:
                 req_ = {};
                 co_await http::async_read(socket_, buffer_, req_, use_awaitable);
 
-                Logger::get_logger()->debug("{} {}", req_.method_string(), req_.target());
+                const auto method = req_.method_string();
+                const auto target = req_.target();
+                Logger::get_logger()->debug("{} {}",
+                    std::string_view(method.data(), method.size()),
+                    std::string_view(target.data(), target.size()));
 
                 
                 HandlerCtxData ctx;

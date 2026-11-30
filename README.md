@@ -478,6 +478,40 @@ If you need a local Redis for integration tests or runtime, start one locally (D
 docker run -p 6379:6379 --rm redis:7
 ```
 
+### Running with Docker
+
+Build the multi-stage image from the repository root:
+
+``` bash
+docker build -t flow-pilot:local .
+```
+
+The image exposes port 8080 and stores SQLite data and logs in `/app/db` and
+`/app/logs`. FlowPilot expects Redis at `flowpilot-redis:6379` on the
+`flow-pilot-net` Docker network. If you are setting up Redis for the first time,
+create the network and start Redis:
+
+``` bash
+docker network create flow-pilot-net
+docker run -d --name flowpilot-redis --network flow-pilot-net redis:7
+```
+
+Once Redis is on the network, start FlowPilot with `docker compose up --build -d`.
+Set `REDIS_HOST` or `REDIS_PORT` if your Redis endpoint differs from the default.
+To run the image directly:
+
+``` bash
+docker run -d --name flow-pilot --network flow-pilot-net \
+  -p 8080:8080 \
+  -v flow-pilot-db:/app/db \
+  -v flow-pilot-logs:/app/logs \
+  flow-pilot:local
+```
+
+To override the endpoint when running the image directly, use
+`flow-pilot:local --redis-host <hostname> --redis-port 6379`.
+Build parallelism defaults to two jobs; override it with `--build-arg BUILD_JOBS=4`.
+
 ------------------------------------------------------------------------
 
 # Documentation
